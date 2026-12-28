@@ -473,7 +473,8 @@
 
     textarea.short { min-height: 150px; }
     .result { margin-top: 14px; }
-    .result .btn-group { margin-top: 12px; }
+    .result > .btn-group { margin-top: 12px; }
+    #encOut, #decIn { word-break: break-all; }
     .result .field-group { margin-bottom: 12px; }
     .preview {
       display: grid; place-items: center; min-height: 200px; margin-bottom: 12px;
@@ -694,12 +695,14 @@
             <div id="encResult" class="result" hidden>
               <div id="encPreview" class="preview"></div>
               <div id="encMeta" class="meta-bar"></div>
-              <textarea id="encOut" class="raw-input short" readonly aria-label="Kết quả Base64"></textarea>
-              <div id="encNote" class="small-stat"></div>
-              <div class="btn-group">
-                <button id="encCopy" class="primary"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg> Copy Base64</button>
-                <button id="encDownload"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Tải file .txt</button>
+              <div class="pane-actions">
+                <span id="encNote" class="pane-hint"></span>
+                <div class="btn-group">
+                  <button id="encCopy" class="primary"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg> Copy toàn bộ Base64</button>
+                  <button id="encDownload"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Tải file .txt</button>
+                </div>
               </div>
+              <textarea id="encOut" class="raw-input short" readonly spellcheck="false" aria-label="Kết quả Base64"></textarea>
             </div>
           </div>
         </section>
@@ -1223,9 +1226,9 @@
           ta.value = str;
           document.body.appendChild(ta);
           ta.select();
-          document.execCommand("copy");
+          const ok = document.execCommand("copy");
           document.body.removeChild(ta);
-          showToast(`Đã copy ${label}!`);
+          showToast(ok ? `Đã copy ${label}!` : `Không copy được ${label}, hãy dùng nút tải file.`);
         }
       }
 
@@ -1367,7 +1370,6 @@
 
       // ===== Ảnh / PDF <-> Base64 =====
       const MAX_BYTES = 50 * 1024 * 1024;
-      const SHOW_CHARS = 5000;
       const enc = { seq: 0, base64: "", mime: "", name: "", url: "" };
       const dec = { url: "", ext: "" };
 
@@ -1420,10 +1422,8 @@
 
       function renderEncText() {
         const text = encText();
-        const cut = text.length > SHOW_CHARS;
-        $("encOut").value = cut ? text.slice(0, SHOW_CHARS) + "..." : text;
-        $("encNote").textContent = `${text.length.toLocaleString("vi-VN")} ký tự.` +
-          (cut ? ` Chỉ hiển thị ${SHOW_CHARS.toLocaleString("vi-VN")} ký tự đầu, nút Copy và Tải vẫn lấy đủ.` : "");
+        $("encOut").value = text;
+        $("encNote").textContent = `Đầy đủ ${text.length.toLocaleString("vi-VN")} ký tự`;
       }
 
       function resetEnc(msg) {
