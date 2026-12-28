@@ -6,7 +6,7 @@
   <title>Excall Request Extractor — Bóc Tách Request &amp; Response Sạch</title>
   <style>
     :root {
-      --bg: #f5f7fb;
+      --bg: #f3f5fa;
       --surface: #ffffff;
       --surface-muted: #f8fafc;
       --border: #e2e8f0;
@@ -28,8 +28,8 @@
       --danger-border: #fecaca;
       --code-bg: #0f172a;
       --code-text: #e2e8f0;
-      --radius: 10px;
-      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --radius: 14px;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
     }
 
     * { box-sizing: border-box; }
@@ -420,32 +420,133 @@
       color: var(--text-subtle);
       margin-top: 6px;
     }
+    .icon {
+      width: 16px; height: 16px; flex: none;
+      fill: none; stroke: currentColor; stroke-width: 2;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+    button.sm .icon { width: 14px; height: 14px; }
+
+    button:focus-visible, .dropzone:focus-visible, .tab-btn:focus-visible {
+      outline: 3px solid rgba(29, 78, 216, 0.35);
+      outline-offset: 2px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 42px; height: 42px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 12px; background: var(--primary); color: #fff;
+    }
+    .brand-logo .icon { width: 22px; height: 22px; }
+
+    .view-switch {
+      display: flex; gap: 4px; padding: 4px;
+      background: #e6ebf4; border-radius: 12px;
+    }
+    .view-btn { border-color: transparent; background: transparent; color: var(--text-muted); }
+    .view-btn:hover { background: rgba(255, 255, 255, 0.6); border-color: transparent; }
+    .view-btn[aria-selected="true"] {
+      background: var(--surface); color: var(--primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+    }
+    .view[hidden], .result[hidden], .preview [hidden] { display: none; }
+
+    .view-head {
+      display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 12px; margin-bottom: 14px;
+    }
+    .view-head p { margin: 0; font-size: 13px; color: var(--text-muted); max-width: 720px; }
+    .card-title { display: flex; align-items: center; gap: 8px; }
+    .card-title .icon { color: var(--primary); }
+
+    .convert-grid {
+      display: grid; gap: 18px; align-items: start;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (max-width: 900px) { .convert-grid { grid-template-columns: minmax(0, 1fr); } }
+
+    .dropzone.big { display: block; width: 100%; padding: 26px 16px; cursor: pointer; font-weight: 400; }
+    .dropzone.big:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .dropzone.big .icon { width: 28px; height: 28px; color: var(--primary); }
+    .dropzone.big strong { display: block; font-size: 14px; color: var(--text); margin: 6px 0 2px; }
+
+    textarea.short { min-height: 150px; }
+    .result { margin-top: 14px; }
+    .result .btn-group { margin-top: 12px; }
+    .result .field-group { margin-bottom: 12px; }
+    .preview {
+      display: grid; place-items: center; min-height: 200px; margin-bottom: 12px;
+      padding: 10px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface-muted); font-size: 12.5px; color: var(--text-subtle);
+    }
+    .preview img { max-width: 100%; max-height: 380px; border-radius: 6px; }
+    .preview iframe { width: 100%; height: 440px; border: 0; border-radius: 6px; background: #fff; }
+    .pill { overflow-wrap: anywhere; }
+    .alert-box.show { display: flex; align-items: flex-start; gap: 8px; }
+    .alert-box .icon { margin-top: 1px; }
+    .convert-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+
+    @media (max-width: 640px) {
+      .app { padding: 14px 12px 28px; }
+      .view-switch { width: 100%; }
+      .view-btn { flex: 1; justify-content: center; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
 <body>
+  <!-- Icon: Lucide 1.96.0 (https://lucide.dev), ISC License, Copyright (c) 2026 Lucide Icons and Contributors, nhúng sẵn để chạy offline -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-arrow-left-right" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4" /> <path d="M4 7h16" /> <path d="m16 21 4-4-4-4" /> <path d="M20 17H4" /></symbol>
+    <symbol id="i-binary" viewBox="0 0 24 24"><rect x="14" y="14" width="4" height="6" rx="2" /> <rect x="6" y="4" width="4" height="6" rx="2" /> <path d="M6 20h4" /> <path d="M14 10h4" /> <path d="M6 14h2v6" /> <path d="M14 4h2v6" /></symbol>
+    <symbol id="i-braces" viewBox="0 0 24 24"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1" /> <path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1" /></symbol>
+    <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m16 9-5.5 5.5L8 12" /></symbol>
+    <symbol id="i-clipboard-paste" viewBox="0 0 24 24"><path d="M12 14h8" /> <path d="M16 4h2a2 2 0 0 1 2 2v2.37" /> <path d="m17 17 3-3-3-3" /> <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37" /> <rect x="8" y="2" width="8" height="4" rx="1" /></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></symbol>
+    <symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></symbol>
+    <symbol id="i-file-down" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M12 18v-6" /> <path d="m9 15 3 3 3-3" /></symbol>
+    <symbol id="i-file-image" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <circle cx="10" cy="12" r="2" /> <path d="m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22" /></symbol>
+    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" /></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /> <path d="M20.7 3.3 9.34 14.66" /></symbol>
+    <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+    <symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12" /> <path d="m17 8-5-5-5 5" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" /></symbol>
+  </svg>
   <div class="app">
     <header>
       <div class="brand">
-        <h1>
-          Excall Request Extractor
-          <span class="badge-tag">Offline HTML Tool</span>
-        </h1>
-        <p>Tự động bóc Request / Headers / Response từ CallLog Excall, gỡ sạch ký tự thừa (<code>\"</code>, <code>\\\"</code>, <code>\r\n</code>), rút gọn Base64 &amp; xuất cURL gửi khách hàng.</p>
+        <span class="brand-logo"><svg class="icon" aria-hidden="true"><use href="#i-braces"/></svg></span>
+        <div>
+          <h1>Excall Toolkit <span class="badge-tag">Xử lý tại trình duyệt</span></h1>
+          <p>Bóc tách CallLog và chuyển đổi ảnh / PDF với Base64</p>
+        </div>
       </div>
-      <div class="toolbar">
-        <label class="file-btn" for="fileInput">📂 Chọn file (.txt / .json)</label>
-        <input id="fileInput" type="file" accept=".txt,.json,.log,text/plain,application/json" style="display:none" />
-        <button id="btnPaste">📋 Dán Clipboard</button>
-        <button id="btnClear">🗑️ Xóa</button>
-        <button id="btnParse" class="primary">⚡ Bóc tách ngay</button>
+      <div class="view-switch" role="tablist" aria-label="Chọn công cụ">
+        <button id="viewBtnExtract" class="view-btn" role="tab" aria-selected="true" aria-controls="viewExtract"><svg class="icon" aria-hidden="true"><use href="#i-braces"/></svg> Bóc tách Log</button>
+        <button id="viewBtnConvert" class="view-btn" role="tab" aria-selected="false" aria-controls="viewConvert"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left-right"/></svg> Ảnh / PDF và Base64</button>
       </div>
     </header>
+
+    <main id="viewExtract" class="view" role="tabpanel" aria-labelledby="viewBtnExtract">
+    <div class="view-head">
+      <p>Tự động bóc Request / Headers / Response từ CallLog Excall, gỡ sạch ký tự thừa (<code>\"</code>, <code>\\\"</code>, <code>\r\n</code>), rút gọn Base64 &amp; xuất cURL gửi khách hàng.</p>
+      <div class="toolbar">
+        <button id="btnPickLog"><svg class="icon" aria-hidden="true"><use href="#i-folder-open"/></svg> Chọn file (.txt / .json)</button>
+        <input id="fileInput" type="file" accept=".txt,.json,.log,text/plain,application/json" style="display:none" />
+        <button id="btnPaste"><svg class="icon" aria-hidden="true"><use href="#i-clipboard-paste"/></svg> Dán Clipboard</button>
+        <button id="btnClear"><svg class="icon" aria-hidden="true"><use href="#i-trash-2"/></svg> Xóa</button>
+        <button id="btnParse" class="primary"><svg class="icon" aria-hidden="true"><use href="#i-zap"/></svg> Bóc tách ngay</button>
+      </div>
+    </div>
 
     <div class="grid">
       <!-- CỘT TRÁI: INPUT & TÙY CHỌN -->
       <section class="card">
         <div class="card-header">
-          <h2 class="card-title">1. Dữ liệu đầu vào (CallLog / Raw Log)</h2>
+          <h2 class="card-title"><svg class="icon" aria-hidden="true"><use href="#i-clipboard-paste"/></svg> Dữ liệu đầu vào (CallLog / Raw Log)</h2>
           <span id="inputSize" class="pane-hint">0 ký tự</span>
         </div>
         <div class="card-body">
@@ -489,11 +590,11 @@
       <!-- CỘT PHẢI: KẾT QUẢ -->
       <section class="card">
         <div class="card-header">
-          <h2 class="card-title">2. Kết quả đã bóc tách sạch</h2>
+          <h2 class="card-title"><svg class="icon" aria-hidden="true"><use href="#i-circle-check"/></svg> Kết quả đã bóc tách sạch</h2>
           <div class="btn-group">
-            <button id="btnCopyCustomerMsg" class="primary sm" disabled>📨 Copy tin nhắn gửi khách</button>
-            <button id="btnDownloadFull" class="sm" disabled>💾 Tải JSON Full</button>
-            <button id="btnDownloadShort" class="sm" disabled>💾 Tải JSON Rút gọn</button>
+            <button id="btnCopyCustomerMsg" class="primary sm" disabled><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg> Copy tin nhắn gửi khách</button>
+            <button id="btnDownloadFull" class="sm" disabled><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Tải JSON Full</button>
+            <button id="btnDownloadShort" class="sm" disabled><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Tải JSON Rút gọn</button>
           </div>
         </div>
 
@@ -515,8 +616,8 @@
           <div class="pane-actions">
             <span id="reqHint" class="pane-hint">Request Body gửi sang hệ thống đối tác</span>
             <div class="btn-group">
-              <button id="btnCopyReqShort" class="sm" disabled>📋 Copy (đang hiển thị)</button>
-              <button id="btnCopyReqFull" class="sm" disabled>📋 Copy Full (kèm Base64)</button>
+              <button id="btnCopyReqShort" class="sm" disabled><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg> Copy (đang hiển thị)</button>
+              <button id="btnCopyReqFull" class="sm" disabled><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg> Copy Full (kèm Base64)</button>
             </div>
           </div>
           <pre id="outRequest" class="code-out"><span class="empty-state">Dán log hoặc kéo thả file bên trái để bóc tách...</span></pre>
@@ -525,7 +626,7 @@
         <div id="tab-response" class="tab-pane">
           <div class="pane-actions">
             <span class="pane-hint">Response trả về từ hệ thống khách hàng (đã bỏ ký tự <code>\"</code>, <code>\r\n</code>)</span>
-            <button id="btnCopyResp" class="sm" disabled>📋 Copy Response</button>
+            <button id="btnCopyResp" class="sm" disabled><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg> Copy Response</button>
           </div>
           <pre id="outResponse" class="code-out"></pre>
         </div>
@@ -533,17 +634,17 @@
         <div id="tab-headers" class="tab-pane">
           <div class="pane-actions">
             <span class="pane-hint">Request Headers trích từ <code>callback.headers</code></span>
-            <button id="btnCopyHeaders" class="sm" disabled>📋 Copy Headers</button>
+            <button id="btnCopyHeaders" class="sm" disabled><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg> Copy Headers</button>
           </div>
           <pre id="outHeaders" class="code-out"></pre>
         </div>
 
         <div id="tab-curl" class="tab-pane">
           <div class="pane-actions">
-            <span class="pane-hint">Copy dán vào <strong>Postman → Import → Raw text</strong></span>
+            <span class="pane-hint">Copy dán vào <strong>Postman, mục Import, chọn Raw text</strong></span>
             <div class="btn-group">
-              <button id="btnCopyCurlShort" class="sm" disabled>📋 Copy cURL (đang hiển thị)</button>
-              <button id="btnCopyCurlFull" class="sm" disabled>📋 Copy cURL Full</button>
+              <button id="btnCopyCurlShort" class="sm" disabled><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg> Copy cURL (đang hiển thị)</button>
+              <button id="btnCopyCurlFull" class="sm" disabled><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg> Copy cURL Full</button>
             </div>
           </div>
           <pre id="outCurl" class="code-out"></pre>
@@ -552,7 +653,7 @@
         <div id="tab-customer" class="tab-pane">
           <div class="pane-actions">
             <span class="pane-hint">Mẫu báo lỗi sẵn sàng dán vào Zalo / Teams / Email gửi khách</span>
-            <button id="btnCopyCustomerTab" class="primary sm" disabled>📨 Copy toàn bộ</button>
+            <button id="btnCopyCustomerTab" class="primary sm" disabled><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg> Copy toàn bộ</button>
           </div>
           <pre id="outCustomer" class="code-out"></pre>
         </div>
@@ -560,15 +661,80 @@
         <div id="tab-unescaped" class="tab-pane">
           <div class="pane-actions">
             <span class="pane-hint">Toàn bộ payload đã gỡ đệ quy các chuỗi JSON bị escape nhiều lớp</span>
-            <button id="btnCopyAll" class="sm" disabled>📋 Copy</button>
+            <button id="btnCopyAll" class="sm" disabled><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg> Copy</button>
           </div>
           <pre id="outAll" class="code-out"></pre>
         </div>
       </section>
     </div>
+    </main>
+
+    <main id="viewConvert" class="view" role="tabpanel" aria-labelledby="viewBtnConvert" hidden>
+      <div class="view-head">
+        <p>Hỗ trợ PNG, JPG, GIF, WEBP, BMP, TIFF và PDF, tối đa 50 MB. Loại file được nhận diện theo nội dung, không theo đuôi file.</p>
+      </div>
+      <div class="convert-grid">
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title"><svg class="icon" aria-hidden="true"><use href="#i-binary"/></svg> Ảnh / PDF sang Base64</h2>
+            <button id="encClear" class="sm"><svg class="icon" aria-hidden="true"><use href="#i-trash-2"/></svg> Xóa</button>
+          </div>
+          <div class="card-body">
+            <button id="encDrop" type="button" class="dropzone big">
+              <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
+              <strong>Kéo thả hoặc bấm để chọn ảnh / PDF</strong>
+              <span>Có thể nhấn Ctrl+V để dán ảnh chụp màn hình</span>
+            </button>
+            <input id="encFile" type="file" accept="image/*,application/pdf,.pdf" style="display:none" />
+            <label class="opt-row">
+              <input id="encPrefix" type="checkbox" />
+              <span>Thêm tiền tố <code>data:&lt;mime&gt;;base64,</code></span>
+            </label>
+            <div id="encError" class="alert-box err" role="alert"></div>
+            <div id="encResult" class="result" hidden>
+              <div id="encPreview" class="preview"></div>
+              <div id="encMeta" class="meta-bar"></div>
+              <textarea id="encOut" class="raw-input short" readonly aria-label="Kết quả Base64"></textarea>
+              <div id="encNote" class="small-stat"></div>
+              <div class="btn-group">
+                <button id="encCopy" class="primary"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg> Copy Base64</button>
+                <button id="encDownload"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Tải file .txt</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title"><svg class="icon" aria-hidden="true"><use href="#i-file-image"/></svg> Base64 sang ảnh / PDF</h2>
+            <button id="decClear" class="sm"><svg class="icon" aria-hidden="true"><use href="#i-trash-2"/></svg> Xóa</button>
+          </div>
+          <div class="card-body">
+            <textarea id="decIn" class="raw-input short" spellcheck="false" aria-label="Chuỗi Base64" placeholder="Dán chuỗi Base64 vào đây (có hoặc không có data:...;base64,)"></textarea>
+            <div class="convert-actions">
+              <button id="decRun" class="primary"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left-right"/></svg> Chuyển đổi</button>
+              <button id="decPaste"><svg class="icon" aria-hidden="true"><use href="#i-clipboard-paste"/></svg> Dán Clipboard</button>
+            </div>
+            <div id="decError" class="alert-box err" role="alert" style="margin-top:12px"></div>
+            <div id="decResult" class="result" hidden>
+              <div id="decPreview" class="preview"></div>
+              <div id="decMeta" class="meta-bar"></div>
+              <div class="field-group">
+                <label for="decName">Tên file (đuôi file tự thêm)</label>
+                <input id="decName" type="text" value="file" />
+              </div>
+              <div class="btn-group">
+                <button id="decDownload" class="primary"><svg class="icon" aria-hidden="true"><use href="#i-file-down"/></svg> Tải file</button>
+                <button id="decOpen"><svg class="icon" aria-hidden="true"><use href="#i-external-link"/></svg> Mở tab mới</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
   </div>
 
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast" role="status"></div>
 
   <script>
     (function () {
@@ -987,8 +1153,7 @@
         // Alert box
         const alertBox = $("alertBox");
         if (state.fakeSuccessWarning) {
-          alertBox.textContent = "⚠️ " + state.fakeSuccessWarning;
-          alertBox.className = "alert-box show err";
+          showAlert(alertBox, state.fakeSuccessWarning);
         } else {
           alertBox.className = "alert-box";
         }
@@ -1178,6 +1343,217 @@
         const name = `request_short_${(state.refId || "excall").replace(/[^a-zA-Z0-9_-]/g, "_")}.json`;
         downloadJson(state.requestShort, name);
       });
+
+      $("btnPickLog").addEventListener("click", () => fileInput.click());
+
+      function iconHtml(name) {
+        return `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+      }
+
+      function showAlert(el, msg) {
+        el.innerHTML = msg ? `${iconHtml("triangle-alert")}<span>${escapeHtml(msg)}</span>` : "";
+        el.className = msg ? "alert-box show err" : "alert-box err";
+      }
+
+      // ===== Chuyển view =====
+      function switchView(convert) {
+        $("viewExtract").hidden = convert;
+        $("viewConvert").hidden = !convert;
+        $("viewBtnExtract").setAttribute("aria-selected", String(!convert));
+        $("viewBtnConvert").setAttribute("aria-selected", String(convert));
+      }
+      $("viewBtnExtract").addEventListener("click", () => switchView(false));
+      $("viewBtnConvert").addEventListener("click", () => switchView(true));
+
+      // ===== Ảnh / PDF <-> Base64 =====
+      const MAX_BYTES = 50 * 1024 * 1024;
+      const SHOW_CHARS = 5000;
+      const enc = { seq: 0, base64: "", mime: "", name: "", url: "" };
+      const dec = { url: "", ext: "" };
+
+      // Nhận diện theo magic bytes. Không nhận SVG/HTML vì có thể chứa script.
+      function sniffType(b) {
+        const ascii = (from, to) => String.fromCharCode(...b.subarray(from, to));
+        if (b[0] === 0x89 && ascii(1, 4) === "PNG") return { mime: "image/png", ext: "png" };
+        if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { mime: "image/jpeg", ext: "jpg" };
+        if (ascii(0, 4) === "GIF8") return { mime: "image/gif", ext: "gif" };
+        if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return { mime: "image/webp", ext: "webp" };
+        if (ascii(0, 4) === "II*\0" || ascii(0, 4) === "MM\0*") return { mime: "image/tiff", ext: "tiff" };
+        if (ascii(0, 1024).includes("%PDF-")) return { mime: "application/pdf", ext: "pdf" };
+        if (ascii(0, 2) === "BM") return { mime: "image/bmp", ext: "bmp" };
+        return null;
+      }
+
+      function formatBytes(n) {
+        if (n < 1024) return `${n} B`;
+        return n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(2)} MB`;
+      }
+
+      function metaPills(items) {
+        return items.map(([k, v]) => `<span class="pill">${k}: <strong>${escapeHtml(String(v))}</strong></span>`).join("");
+      }
+
+      function showPreview(box, url, mime) {
+        const isPdf = mime === "application/pdf";
+        const el = document.createElement(isPdf ? "iframe" : "img");
+        if (isPdf) {
+          el.title = "Xem trước PDF";
+        } else {
+          el.alt = "Xem trước ảnh";
+          el.onerror = () => { box.textContent = "Trình duyệt không xem trước được ảnh này (định dạng không hỗ trợ hoặc dữ liệu bị hỏng)."; };
+        }
+        el.src = url;
+        box.replaceChildren(el);
+      }
+
+      function downloadUrl(url, filename) {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast(`Đã tải file ${filename}`);
+      }
+
+      const encText = () => ($("encPrefix").checked ? `data:${enc.mime};base64,` : "") + enc.base64;
+
+      function renderEncText() {
+        const text = encText();
+        const cut = text.length > SHOW_CHARS;
+        $("encOut").value = cut ? text.slice(0, SHOW_CHARS) + "..." : text;
+        $("encNote").textContent = `${text.length.toLocaleString("vi-VN")} ký tự.` +
+          (cut ? ` Chỉ hiển thị ${SHOW_CHARS.toLocaleString("vi-VN")} ký tự đầu, nút Copy và Tải vẫn lấy đủ.` : "");
+      }
+
+      function resetEnc(msg) {
+        enc.seq++;
+        if (enc.url) URL.revokeObjectURL(enc.url);
+        enc.base64 = enc.url = "";
+        $("encFile").value = "";
+        $("encOut").value = "";
+        $("encPreview").replaceChildren();
+        $("encResult").hidden = true;
+        showAlert($("encError"), msg || "");
+      }
+
+      async function encodeFile(file) {
+        if (!file) return;
+        resetEnc();
+        const seq = enc.seq;
+        if (file.size > MAX_BYTES) return resetEnc(`File ${formatBytes(file.size)} vượt quá giới hạn 50 MB.`);
+        try {
+          const type = sniffType(new Uint8Array(await file.slice(0, 1024).arrayBuffer()));
+          if (seq !== enc.seq) return;
+          if (!type) return resetEnc("File không phải ảnh (PNG, JPG, GIF, WEBP, BMP, TIFF) hoặc PDF.");
+          const dataUrl = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(r.result);
+            r.onerror = () => reject(r.error);
+            r.readAsDataURL(file);
+          });
+          if (seq !== enc.seq) return; // Người dùng đã chọn file khác
+          enc.base64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
+          enc.mime = type.mime;
+          enc.name = file.name || `image.${type.ext}`;
+          enc.url = URL.createObjectURL(new Blob([file], { type: type.mime }));
+          $("encMeta").innerHTML = metaPills([["File", enc.name], ["Loại", type.mime], ["Dung lượng", formatBytes(file.size)]]);
+          renderEncText();
+          showPreview($("encPreview"), enc.url, type.mime);
+          $("encResult").hidden = false;
+        } catch (e) {
+          if (seq === enc.seq) resetEnc("Không đọc được file.");
+        }
+      }
+
+      function base64ToBytes(input) {
+        let s = input.trim().replace(/^["']|["'],?$/g, "")
+          .replace(/\\[rnt]/g, "").replace(/\\\//g, "/")
+          .replace(/^data:[^,]*,/i, "").replace(/\s+/g, "")
+          .replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "");
+        if (!s) throw new Error("Chưa có chuỗi Base64.");
+        if (/[^A-Za-z0-9+/]/.test(s) || s.length % 4 === 1) {
+          throw new Error("Chuỗi Base64 không hợp lệ hoặc bị cắt thiếu.");
+        }
+        if (s.length * 0.75 > MAX_BYTES) throw new Error("Dữ liệu vượt quá giới hạn 50 MB.");
+        const bin = atob(s);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+
+      function resetDec(msg) {
+        if (dec.url) URL.revokeObjectURL(dec.url);
+        dec.url = "";
+        $("decPreview").replaceChildren();
+        $("decResult").hidden = true;
+        showAlert($("decError"), msg || "");
+      }
+
+      function decodeBase64() {
+        resetDec();
+        try {
+          const bytes = base64ToBytes($("decIn").value);
+          const type = sniffType(bytes);
+          if (!type) throw new Error("Giải mã được nhưng nội dung không phải ảnh (PNG, JPG, GIF, WEBP, BMP, TIFF) hoặc PDF.");
+          dec.ext = type.ext;
+          dec.url = URL.createObjectURL(new Blob([bytes], { type: type.mime }));
+          $("decMeta").innerHTML = metaPills([["Loại", type.mime], ["Dung lượng", formatBytes(bytes.length)]]);
+          showPreview($("decPreview"), dec.url, type.mime);
+          $("decResult").hidden = false;
+        } catch (e) {
+          resetDec(e.message);
+        }
+      }
+
+      $("encDrop").addEventListener("click", () => $("encFile").click());
+      $("encFile").addEventListener("change", (e) => encodeFile(e.target.files[0]));
+      $("encPrefix").addEventListener("change", () => { if (enc.base64) renderEncText(); });
+      $("encClear").addEventListener("click", () => resetEnc());
+      $("encCopy").addEventListener("click", () => copyText(encText(), "Base64"));
+      $("encDownload").addEventListener("click", () => {
+        const url = URL.createObjectURL(new Blob([encText()], { type: "text/plain" }));
+        downloadUrl(url, `${enc.name}.base64.txt`);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+      ["dragenter", "dragover", "dragleave", "drop"].forEach((evt) => {
+        $("encDrop").addEventListener(evt, (e) => {
+          e.preventDefault();
+          $("encDrop").classList.toggle("dragover", evt === "dragenter" || evt === "dragover");
+          if (evt === "drop") encodeFile(e.dataTransfer.files[0]);
+        });
+        // Thả trượt ra ngoài thì không để trình duyệt mở file và mất dữ liệu đang nhập
+        if (evt === "dragover" || evt === "drop") {
+          window.addEventListener(evt, (e) => {
+            if (e.dataTransfer && e.dataTransfer.types.includes("Files")) e.preventDefault();
+          });
+        }
+      });
+      document.addEventListener("paste", (e) => {
+        if ($("viewConvert").hidden || !e.clipboardData) return;
+        const file = e.clipboardData.files[0];
+        if (file) { e.preventDefault(); encodeFile(file); }
+      });
+
+      $("decRun").addEventListener("click", decodeBase64);
+      $("decIn").addEventListener("input", () => resetDec());
+      $("decClear").addEventListener("click", () => { $("decIn").value = ""; resetDec(); });
+      $("decPaste").addEventListener("click", async () => {
+        try {
+          $("decIn").value = await navigator.clipboard.readText();
+        } catch (e) {
+          showToast("Trình duyệt chặn đọc Clipboard, hãy bấm Ctrl+V vào ô nhập.");
+          $("decIn").focus();
+          return;
+        }
+        decodeBase64();
+      });
+      $("decDownload").addEventListener("click", () => {
+        const base = $("decName").value.trim().replace(/[\\/:*?"<>|]/g, "_") || "file";
+        const suffix = "." + dec.ext;
+        downloadUrl(dec.url, base.toLowerCase().endsWith(suffix) ? base : base + suffix);
+      });
+      $("decOpen").addEventListener("click", () => window.open(dec.url, "_blank", "noopener"));
     })();
   </script>
 </body>
