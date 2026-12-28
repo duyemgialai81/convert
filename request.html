@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Excall Request Extractor — Bóc Tách Request &amp; Response Sạch</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge-tag {
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, .file-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      user-select: none;
+    }
+
+    button:hover, .file-btn:hover {
+      background: var(--surface-muted);
+      border-color: #94a3b8;
+    }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    button.primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    button.sm {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-muted);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .card-body {
+      padding: 14px 16px;
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      background: #fafcff;
+      margin-bottom: 10px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    textarea.raw-input {
+      width: 100%;
+      min-height: 280px;
+      resize: vertical;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: Consolas, "Cascadia Code", "Fira Code", monospace;
+      font-size: 12px;
+      color: var(--text);
+      background: #ffffff;
+      outline: none;
+    }
+
+    textarea.raw-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    .field-group {
+      margin-top: 12px;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-family: Consolas, monospace;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    .options {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+    }
+
+    .opt-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .opt-row input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text-muted);
+    }
+
+    .pill strong { color: var(--text); font-weight: 600; }
+    .pill.ok { background: var(--success-bg); border-color: var(--success-border); color: var(--success); }
+    .pill.ok strong { color: var(--success); }
+    .pill.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+    .pill.warn strong { color: var(--warn); }
+    .pill.err { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
+    .pill.err strong { color: var(--danger); }
+
+    .alert-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+      border: 1px solid var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn);
+      display: none;
+    }
+
+    .alert-box.show { display: block; }
+    .alert-box.err {
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px 0;
+      background: var(--surface-muted);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      border-radius: 6px 6px 0 0;
+      cursor: pointer;
+    }
+
+    .tab-btn:hover {
+      background: rgba(15, 23, 42, 0.04);
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .tab-pane {
+      display: none;
+      padding: 14px 16px;
+    }
+
+    .tab-pane.active { display: block; }
+
+    .pane-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .pane-hint {
+      font-size: 12px;
+      color: var(--text-subtle);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    pre.code-out {
+      margin: 0;
+      padding: 14px;
+      border-radius: 8px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      font-family: Consolas, "Cascadia Code", "Fira Code", monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      overflow: auto;
+      max-height: 580px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 64px 20px;
+      color: var(--text-subtle);
+      font-size: 13.5px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 9999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .small-stat {
+      font-size: 11.5px;
+      color: var(--text-subtle);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>
+          Excall Request Extractor
+          <span class="badge-tag">Offline HTML Tool</span>
+        </h1>
+        <p>Tự động bóc Request / Headers / Response từ CallLog Excall, gỡ sạch ký tự thừa (<code>\"</code>, <code>\\\"</code>, <code>\r\n</code>), rút gọn Base64 &amp; xuất cURL gửi khách hàng.</p>
+      </div>
+      <div class="toolbar">
+        <label class="file-btn" for="fileInput">📂 Chọn file (.txt / .json)</label>
+        <input id="fileInput" type="file" accept=".txt,.json,.log,text/plain,application/json" style="display:none" />
+        <button id="btnPaste">📋 Dán Clipboard</button>
+        <button id="btnClear">🗑️ Xóa</button>
+        <button id="btnParse" class="primary">⚡ Bóc tách ngay</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- CỘT TRÁI: INPUT & TÙY CHỌN -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">1. Dữ liệu đầu vào (CallLog / Raw Log)</h2>
+          <span id="inputSize" class="pane-hint">0 ký tự</span>
+        </div>
+        <div class="card-body">
+          <div id="dropzone" class="dropzone">
+            Kéo thả file <strong>txt.txt / .json</strong> vào đây hoặc dán thẳng vào ô bên dưới
+          </div>
+          <textarea
+            id="rawInput"
+            class="raw-input"
+            placeholder='Dán nguyên JSON CallLog (có "result": "{\"response\":...,\"callback\":{\"headers\":...,\"body\":...}}") hoặc chuỗi bị escape nhiều dấu \" vào đây...'
+          ></textarea>
+
+          <div class="field-group">
+            <label for="endpointUrl">Endpoint URL (dùng cho tab cURL &amp; Tin nhắn gửi khách)</label>
+            <input
+              id="endpointUrl"
+              type="text"
+              value=""
+              placeholder="https://..."
+            />
+          </div>
+
+          <div class="options">
+            <label class="opt-row">
+              <input id="optTruncateBase64" type="checkbox" checked />
+              <span>Rút gọn chuỗi Base64 dài (<code>fileData</code>, <code>file</code>) khi hiển thị</span>
+            </label>
+            <label class="opt-row">
+              <input id="optMaskToken" type="checkbox" checked />
+              <span>Ẩn <code>Authorization: Bearer ...</code> (an toàn khi gửi khách)</span>
+            </label>
+            <label class="opt-row">
+              <input id="optDeepUnescape" type="checkbox" />
+              <span>Giải mã luôn các trường JSON string lồng bên trong (vd: <code>extraData</code>)</span>
+            </label>
+          </div>
+          <div class="small-stat" id="parseStatus">Chưa có dữ liệu.</div>
+        </div>
+      </section>
+
+      <!-- CỘT PHẢI: KẾT QUẢ -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">2. Kết quả đã bóc tách sạch</h2>
+          <div class="btn-group">
+            <button id="btnCopyCustomerMsg" class="primary sm" disabled>📨 Copy tin nhắn gửi khách</button>
+            <button id="btnDownloadFull" class="sm" disabled>💾 Tải JSON Full</button>
+            <button id="btnDownloadShort" class="sm" disabled>💾 Tải JSON Rút gọn</button>
+          </div>
+        </div>
+
+        <div class="card-body" style="padding-bottom: 0;">
+          <div id="metaBar" class="meta-bar"></div>
+          <div id="alertBox" class="alert-box"></div>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="request">Request Body</button>
+          <button class="tab-btn" data-tab="response">Response</button>
+          <button class="tab-btn" data-tab="headers">Headers</button>
+          <button class="tab-btn" data-tab="curl">cURL (Postman)</button>
+          <button class="tab-btn" data-tab="customer">Tin nhắn gửi khách</button>
+          <button class="tab-btn" data-tab="unescaped">Toàn bộ đã gỡ escape</button>
+        </div>
+
+        <div id="tab-request" class="tab-pane active">
+          <div class="pane-actions">
+            <span id="reqHint" class="pane-hint">Request Body gửi sang hệ thống đối tác</span>
+            <div class="btn-group">
+              <button id="btnCopyReqShort" class="sm" disabled>📋 Copy (đang hiển thị)</button>
+              <button id="btnCopyReqFull" class="sm" disabled>📋 Copy Full (kèm Base64)</button>
+            </div>
+          </div>
+          <pre id="outRequest" class="code-out"><span class="empty-state">Dán log hoặc kéo thả file bên trái để bóc tách...</span></pre>
+        </div>
+
+        <div id="tab-response" class="tab-pane">
+          <div class="pane-actions">
+            <span class="pane-hint">Response trả về từ hệ thống khách hàng (đã bỏ ký tự <code>\"</code>, <code>\r\n</code>)</span>
+            <button id="btnCopyResp" class="sm" disabled>📋 Copy Response</button>
+          </div>
+          <pre id="outResponse" class="code-out"></pre>
+        </div>
+
+        <div id="tab-headers" class="tab-pane">
+          <div class="pane-actions">
+            <span class="pane-hint">Request Headers trích từ <code>callback.headers</code></span>
+            <button id="btnCopyHeaders" class="sm" disabled>📋 Copy Headers</button>
+          </div>
+          <pre id="outHeaders" class="code-out"></pre>
+        </div>
+
+        <div id="tab-curl" class="tab-pane">
+          <div class="pane-actions">
+            <span class="pane-hint">Copy dán vào <strong>Postman → Import → Raw text</strong></span>
+            <div class="btn-group">
+              <button id="btnCopyCurlShort" class="sm" disabled>📋 Copy cURL (đang hiển thị)</button>
+              <button id="btnCopyCurlFull" class="sm" disabled>📋 Copy cURL Full</button>
+            </div>
+          </div>
+          <pre id="outCurl" class="code-out"></pre>
+        </div>
+
+        <div id="tab-customer" class="tab-pane">
+          <div class="pane-actions">
+            <span class="pane-hint">Mẫu báo lỗi sẵn sàng dán vào Zalo / Teams / Email gửi khách</span>
+            <button id="btnCopyCustomerTab" class="primary sm" disabled>📨 Copy toàn bộ</button>
+          </div>
+          <pre id="outCustomer" class="code-out"></pre>
+        </div>
+
+        <div id="tab-unescaped" class="tab-pane">
+          <div class="pane-actions">
+            <span class="pane-hint">Toàn bộ payload đã gỡ đệ quy các chuỗi JSON bị escape nhiều lớp</span>
+            <button id="btnCopyAll" class="sm" disabled>📋 Copy</button>
+          </div>
+          <pre id="outAll" class="code-out"></pre>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+
+      const rawInput = $("rawInput");
+      const endpointUrlInput = $("endpointUrl");
+      const optTruncateBase64 = $("optTruncateBase64");
+      const optMaskToken = $("optMaskToken");
+      const optDeepUnescape = $("optDeepUnescape");
+      const fileInput = $("fileInput");
+      const dropzone = $("dropzone");
+
+      // Load saved endpoint URL
+      try {
+        const savedUrl = localStorage.getItem("excall_extractor_url");
+        if (savedUrl) endpointUrlInput.value = savedUrl;
+      } catch (e) {}
+
+      let state = {
+        parsed: false,
+        outer: null,
+        requestFull: null,
+        requestShort: null,
+        responseObj: null,
+        headersObj: null,
+        allClean: null,
+        refId: "",
+        base64Count: 0,
+        base64TotalChars: 0,
+        fakeSuccessWarning: ""
+      };
+
+      function showToast(msg) {
+        const t = $("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => t.classList.remove("show"), 2000);
+      }
+
+      // Thử parse JSON chuỗi lặp nhiều lớp (tối đa 5 lớp)
+      function tryParseJsonString(str, maxDepth = 5) {
+        let cur = str;
+        let depth = 0;
+        while (typeof cur === "string" && depth < maxDepth) {
+          const trimmed = cur.trim();
+          if (
+            (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
+            (trimmed.startsWith("[") && trimmed.endsWith("]")) ||
+            (trimmed.startsWith("\"") && trimmed.endsWith("\""))
+          ) {
+            try {
+              cur = JSON.parse(trimmed);
+              depth++;
+              continue;
+            } catch (e) {
+              break;
+            }
+          }
+          break;
+        }
+        return cur;
+      }
+
+      // Gỡ ký tự thừa kiểu escape cho text thô khi input không phải JSON chuẩn
+      function unescapeLooseText(text) {
+        let s = text.trim();
+        // Lặp gỡ escape nếu chuỗi bị bọc/escape nhiều lần (vd \\\" -> \" -> ")
+        for (let i = 0; i < 4; i++) {
+          const prev = s;
+          s = s
+            .replace(/\\\\r\\\\n/g, "\n")
+            .replace(/\\r\\n/g, "\n")
+            .replace(/\\\\n/g, "\n")
+            .replace(/\\n/g, "\n")
+            .replace(/\\\\t/g, "\t")
+            .replace(/\\t/g, "\t")
+            .replace(/\\\\"/g, '"')
+            .replace(/\\"/g, '"')
+            .replace(/\\\//g, "/");
+          if (s === prev) break;
+        }
+        return s;
+      }
+
+      // Kiểm tra 1 chuỗi có giống Base64 dài (PDF/Ảnh/File) không
+      function isLongBase64(key, val) {
+        if (typeof val !== "string" || val.length < 300) return false;
+        const k = String(key || "").toLowerCase();
+        if (
+          k.includes("filedata") ||
+          k === "file" ||
+          k.includes("base64") ||
+          k.includes("photo") ||
+          k.includes("image") ||
+          k.includes("content")
+        ) {
+          return /^[A-Za-z0-9+/=\s]+$/.test(val.slice(0, 200));
+        }
+        return val.length > 2000 && /^[A-Za-z0-9+/=]+$/.test(val.slice(0, 300));
+      }
+
+      function cloneAndTransform(node, opts, stats, parentKey = "") {
+        if (node === null || node === undefined) return node;
+
+        if (typeof node === "string") {
+          if (isLongBase64(parentKey, node)) {
+            stats.base64Count++;
+            stats.base64TotalChars += node.length;
+            if (opts.truncateBase64) {
+              return `<BASE64_DATA_${node.length}_CHARS>`;
+            }
+            return node;
+          }
+
+          if (opts.deepUnescape) {
+            const parsed = tryParseJsonString(node, 4);
+            if (parsed !== node) {
+              return cloneAndTransform(parsed, opts, stats, parentKey);
+            }
+          }
+          return node;
+        }
+
+        if (Array.isArray(node)) {
+          return node.map((item) => cloneAndTransform(item, opts, stats, parentKey));
+        }
+
+        if (typeof node === "object") {
+          const out = {};
+          for (const [k, v] of Object.entries(node)) {
+            if (opts.maskToken && k.toLowerCase() === "authorization") {
+              if (Array.isArray(v)) {
+                out[k] = v.map(() => "Bearer <ACCESS_TOKEN>");
+              } else {
+                out[k] = "Bearer <ACCESS_TOKEN>";
+              }
+              continue;
+            }
+            out[k] = cloneAndTransform(v, opts, stats, k);
+          }
+          return out;
+        }
+
+        return node;
+      }
+
+      // Rút trích request, headers, response từ nhiều định dạng CallLog khác nhau
+      function extractStructure(rawText) {
+        const trimmed = rawText.trim();
+        let root = null;
+
+        try {
+          root = JSON.parse(trimmed);
+        } catch (e1) {
+          // Thử gỡ escape rồi parse lại
+          const unesc = unescapeLooseText(trimmed);
+          try {
+            root = JSON.parse(unesc);
+          } catch (e2) {
+            // Thử trích khối JSON đầu tiên
+            const firstBrace = unesc.indexOf("{");
+            const lastBrace = unesc.lastIndexOf("}");
+            if (firstBrace >= 0 && lastBrace > firstBrace) {
+              try {
+                root = JSON.parse(unesc.slice(firstBrace, lastBrace + 1));
+              } catch (e3) {
+                return { mode: "raw_text", unescapedText: unesc };
+              }
+            } else {
+              return { mode: "raw_text", unescapedText: unesc };
+            }
+          }
+        }
+
+        // Bóc lớp `result` nếu là string JSON (chuẩn CallLog Excall)
+        let outer = root;
+        let inner = root;
+        if (root && typeof root === "object" && typeof root.result === "string") {
+          const parsedResult = tryParseJsonString(root.result, 5);
+          if (parsedResult && typeof parsedResult === "object") {
+            inner = parsedResult;
+          }
+        }
+
+        let headersObj = null;
+        let requestObj = null;
+        let responseObj = null;
+
+        // Pattern 1: { callback: { headers: {...}, body: "..." }, response: "..." } (Vikki / HDB / nhiều script)
+        if (inner && typeof inner === "object" && inner.callback) {
+          const cb = typeof inner.callback === "string" ? tryParseJsonString(inner.callback, 4) : inner.callback;
+          if (cb && typeof cb === "object") {
+            if (cb.headers) headersObj = cb.headers;
+            if (cb.body !== undefined) {
+              requestObj = typeof cb.body === "string" ? tryParseJsonString(cb.body, 5) : cb.body;
+            } else {
+              requestObj = cb;
+            }
+          }
+        }
+
+        // Pattern 2: { request: ..., response: ... } hoặc { payload: ... } hoặc { body: ... }
+        if (!requestObj && inner && typeof inner === "object") {
+          const candidate = inner.request ?? inner.requestBody ?? inner.payload ?? inner.body ?? null;
+          if (candidate !== null) {
+            const parsedCand = typeof candidate === "string" ? tryParseJsonString(candidate, 5) : candidate;
+            if (parsedCand && typeof parsedCand === "object" && parsedCand.body !== undefined) {
+              if (parsedCand.headers) headersObj = parsedCand.headers;
+              requestObj = typeof parsedCand.body === "string" ? tryParseJsonString(parsedCand.body, 5) : parsedCand.body;
+            } else {
+              requestObj = parsedCand;
+            }
+          }
+        }
+
+        // Nếu vẫn chưa tách được, dùng luôn inner làm requestObj
+        if (!requestObj) {
+          requestObj = inner;
+        }
+
+        // Bóc response
+        if (inner && typeof inner === "object" && inner.response !== undefined && inner.response !== null) {
+          responseObj = typeof inner.response === "string" ? tryParseJsonString(inner.response, 5) : inner.response;
+        } else if (outer && typeof outer === "object" && outer.response !== undefined && outer.response !== null) {
+          responseObj = typeof outer.response === "string" ? tryParseJsonString(outer.response, 5) : outer.response;
+        }
+
+        // Chuẩn hóa headers (Spring HttpHeaders trả mảng ["application/json"] -> gọn thành chuỗi)
+        let flatHeaders = null;
+        if (headersObj && typeof headersObj === "object") {
+          flatHeaders = {};
+          for (const [k, v] of Object.entries(headersObj)) {
+            flatHeaders[k] = Array.isArray(v) ? v.join(", ") : String(v);
+          }
+        }
+
+        // Tự dò refId / envelopeId
+        const refId =
+          (requestObj && (requestObj.refId || requestObj.envelopeId)) ||
+          (outer && (outer.refId || outer.lookup || outer.id)) ||
+          "";
+
+        return {
+          mode: "json",
+          outer,
+          inner,
+          headersObj: flatHeaders,
+          requestObj,
+          responseObj,
+          refId: String(refId || "")
+        };
+      }
+
+      function normalizeHeadersForDisplay(headersObj, maskToken) {
+        if (!headersObj) {
+          return {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Authorization": "Bearer <ACCESS_TOKEN>"
+          };
+        }
+        const out = {};
+        for (const [k, v] of Object.entries(headersObj)) {
+          if (maskToken && k.toLowerCase() === "authorization") {
+            out[k] = "Bearer <ACCESS_TOKEN>";
+          } else {
+            out[k] = v;
+          }
+        }
+        return out;
+      }
+
+      function buildCurl(url, headersObj, bodyObj) {
+        const safeUrl = (url || "https://YOUR_ENDPOINT_URL").trim();
+        const lines = [`curl --location '${safeUrl}' \\`];
+        for (const [k, v] of Object.entries(headersObj)) {
+          lines.push(`--header '${k}: ${String(v).replace(/'/g, "'\\''")}' \\`);
+        }
+        const bodyStr =
+          typeof bodyObj === "string" ? bodyObj : JSON.stringify(bodyObj, null, 2);
+        const escapedBody = bodyStr.replace(/'/g, "'\\''");
+        lines.push(`--data '${escapedBody}'`);
+        return lines.join("\n");
+      }
+
+      function formatResponseClean(resp) {
+        if (resp === null || resp === undefined) return "(Không có response trong log)";
+        if (typeof resp === "string") return unescapeLooseText(resp);
+        // Làm sạch \r\n trong message cho dễ đọc nếu chỉ để hiển thị tin nhắn
+        return JSON.stringify(resp, null, 2);
+      }
+
+      function detectFakeSuccess(outer, resp) {
+        if (!outer || !resp || typeof resp !== "object") return "";
+        const outerOk = String(outer.code) === "0";
+        const respStatus = resp.status;
+        const respCode = resp.code !== undefined && resp.code !== null ? String(resp.code) : "";
+        if (outerOk && (respStatus === 0 || respStatus === "0" || respStatus === false || (respCode && respCode !== "0" && respCode !== "00" && respCode !== "200"))) {
+          return `Cảnh báo SUCCESS ảo: Excall trả code="${outer.code}" nhưng bên trong API đối tác báo lỗi (status=${respStatus}, code="${respCode}"): ${String(resp.message || "").replace(/\r?\n/g, " ")}`;
+        }
+        return "";
+      }
+
+      function render() {
+        const text = rawInput.value;
+        $("inputSize").textContent = `${text.length.toLocaleString("vi-VN")} ký tự`;
+
+        if (!text.trim()) {
+          state.parsed = false;
+          $("metaBar").innerHTML = "";
+          $("alertBox").className = "alert-box";
+          $("outRequest").textContent = "Dán log hoặc kéo thả file bên trái để bóc tách...";
+          $("outResponse").textContent = "";
+          $("outHeaders").textContent = "";
+          $("outCurl").textContent = "";
+          $("outCustomer").textContent = "";
+          $("outAll").textContent = "";
+          $("parseStatus").textContent = "Chưa có dữ liệu.";
+          setButtonsEnabled(false);
+          return;
+        }
+
+        const extracted = extractStructure(text);
+
+        if (extracted.mode === "raw_text") {
+          state.parsed = true;
+          state.requestFull = extracted.unescapedText;
+          state.requestShort = extracted.unescapedText;
+          state.responseObj = null;
+          state.headersObj = null;
+          state.allClean = extracted.unescapedText;
+          state.refId = "raw_unescaped";
+          $("metaBar").innerHTML = `<span class="pill warn"><strong>Chế độ Text thô:</strong> Không phải JSON đầy đủ — đã gỡ toàn bộ ký tự thừa (<code>\\"</code>, <code>\\r\\n</code>)</span>`;
+          $("alertBox").className = "alert-box";
+          $("outRequest").textContent = extracted.unescapedText;
+          $("outResponse").textContent = "(Không tách riêng được response từ chuỗi thô)";
+          $("outHeaders").textContent = "(Không có headers)";
+          $("outCurl").textContent = "";
+          $("outCustomer").textContent = extracted.unescapedText;
+          $("outAll").textContent = extracted.unescapedText;
+          $("parseStatus").textContent = "Đã gỡ ký tự thừa ở chế độ Text thô.";
+          setButtonsEnabled(true);
+          return;
+        }
+
+        const deepUnescape = optDeepUnescape.checked;
+        const truncateBase64 = optTruncateBase64.checked;
+        const maskToken = optMaskToken.checked;
+        const url = endpointUrlInput.value.trim();
+
+        const statsFull = { base64Count: 0, base64TotalChars: 0 };
+        const statsShort = { base64Count: 0, base64TotalChars: 0 };
+
+        const reqFullObj = cloneAndTransform(
+          extracted.requestObj,
+          { truncateBase64: false, maskToken: false, deepUnescape },
+          statsFull
+        );
+        const reqDisplayObj = cloneAndTransform(
+          extracted.requestObj,
+          { truncateBase64, maskToken: false, deepUnescape },
+          statsShort
+        );
+        const reqShortAlways = cloneAndTransform(
+          extracted.requestObj,
+          { truncateBase64: true, maskToken: false, deepUnescape },
+          { base64Count: 0, base64TotalChars: 0 }
+        );
+
+        const dispHeaders = normalizeHeadersForDisplay(extracted.headersObj, maskToken);
+        const respClean = cloneAndTransform(
+          extracted.responseObj,
+          { truncateBase64, maskToken, deepUnescape: true },
+          { base64Count: 0, base64TotalChars: 0 }
+        );
+
+        const allCleanObj = cloneAndTransform(
+          extracted.outer,
+          { truncateBase64, maskToken, deepUnescape: true },
+          { base64Count: 0, base64TotalChars: 0 }
+        );
+
+        state = {
+          parsed: true,
+          outer: extracted.outer,
+          requestFull: reqFullObj,
+          requestShort: reqShortAlways,
+          requestDisplay: reqDisplayObj,
+          responseObj: respClean,
+          headersObj: dispHeaders,
+          allClean: allCleanObj,
+          refId: extracted.refId,
+          base64Count: statsFull.base64Count,
+          base64TotalChars: statsFull.base64TotalChars,
+          fakeSuccessWarning: detectFakeSuccess(extracted.outer, respClean)
+        };
+
+        // Render Meta pills
+        const pills = [];
+        if (state.refId) pills.push(`<span class="pill">Ref/Envelope: <strong>${escapeHtml(state.refId)}</strong></span>`);
+        if (extracted.outer && extracted.outer.code !== undefined) {
+          const isOk = String(extracted.outer.code) === "0" && !state.fakeSuccessWarning;
+          pills.push(`<span class="pill ${isOk ? "ok" : "warn"}">Excall code: <strong>${escapeHtml(String(extracted.outer.code))}</strong></span>`);
+        }
+        if (respClean && typeof respClean === "object") {
+          const isErr = respClean.status === 0 || respClean.status === "0" || (respClean.code && respClean.code !== "0" && respClean.code !== "00");
+          pills.push(`<span class="pill ${isErr ? "err" : "ok"}">Đối tác trả: <strong>status=${escapeHtml(String(respClean.status ?? "-"))} / code=${escapeHtml(String(respClean.code ?? "-"))}</strong></span>`);
+        }
+        if (statsFull.base64Count > 0) {
+          pills.push(`<span class="pill">Base64: <strong>${statsFull.base64Count} file (${(statsFull.base64TotalChars / 1024).toFixed(1)} KB)</strong></span>`);
+        }
+        $("metaBar").innerHTML = pills.join("");
+
+        // Alert box
+        const alertBox = $("alertBox");
+        if (state.fakeSuccessWarning) {
+          alertBox.textContent = "⚠️ " + state.fakeSuccessWarning;
+          alertBox.className = "alert-box show err";
+        } else {
+          alertBox.className = "alert-box";
+        }
+
+        // Outputs
+        const reqDispText = typeof reqDisplayObj === "string" ? reqDisplayObj : JSON.stringify(reqDisplayObj, null, 2);
+        const respText = formatResponseClean(respClean);
+        const headersText = Object.entries(dispHeaders).map(([k, v]) => `${k}: ${v}`).join("\n");
+        const curlDispText = buildCurl(url, dispHeaders, reqDisplayObj);
+
+        const customerMsg = [
+          `1. Endpoint:`,
+          `POST ${url || "<ENDPOINT_URL>"}`,
+          ``,
+          `2. Headers:`,
+          headersText,
+          ``,
+          `3. Request Body${statsFull.base64Count > 0 ? " (rút gọn fileData Base64)" : ""}:`,
+          typeof reqShortAlways === "string" ? reqShortAlways : JSON.stringify(reqShortAlways, null, 2),
+          ``,
+          `4. Response trả về:`,
+          respText
+        ].join("\n");
+
+        $("outRequest").textContent = reqDispText;
+        $("outResponse").textContent = respText;
+        $("outHeaders").textContent = headersText;
+        $("outCurl").textContent = curlDispText;
+        $("outCustomer").textContent = customerMsg;
+        $("outAll").textContent = typeof allCleanObj === "string" ? allCleanObj : JSON.stringify(allCleanObj, null, 2);
+
+        $("reqHint").textContent = truncateBase64 && statsFull.base64Count > 0
+          ? `Đang rút gọn ${statsFull.base64Count} chuỗi Base64 để dễ xem (bấm "Copy Full" hoặc "Tải JSON Full" để lấy đủ Base64).`
+          : `Đang hiển thị đầy đủ Request Body.`;
+        $("parseStatus").textContent = `Bóc tách thành công (${new Date().toLocaleTimeString("vi-VN")}).`;
+        setButtonsEnabled(true);
+      }
+
+      function escapeHtml(s) {
+        return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+
+      function setButtonsEnabled(enabled) {
+        [
+          "btnCopyCustomerMsg",
+          "btnDownloadFull",
+          "btnDownloadShort",
+          "btnCopyReqShort",
+          "btnCopyReqFull",
+          "btnCopyResp",
+          "btnCopyHeaders",
+          "btnCopyCurlShort",
+          "btnCopyCurlFull",
+          "btnCopyCustomerTab",
+          "btnCopyAll"
+        ].forEach((id) => {
+          $(id).disabled = !enabled;
+        });
+      }
+
+      async function copyText(str, label) {
+        try {
+          await navigator.clipboard.writeText(str);
+          showToast(`Đã copy ${label}!`);
+        } catch (e) {
+          const ta = document.createElement("textarea");
+          ta.value = str;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast(`Đã copy ${label}!`);
+        }
+      }
+
+      function downloadJson(obj, filename) {
+        const text = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
+        const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(a.href);
+        showToast(`Đã tải file ${filename}`);
+      }
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          $("tab-" + btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      // Events
+      let debounceTimer = null;
+      rawInput.addEventListener("input", () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(render, 200);
+      });
+
+      endpointUrlInput.addEventListener("input", () => {
+        try { localStorage.setItem("excall_extractor_url", endpointUrlInput.value); } catch (e) {}
+        if (state.parsed) render();
+      });
+
+      [optTruncateBase64, optMaskToken, optDeepUnescape].forEach((el) => {
+        el.addEventListener("change", () => { if (state.parsed) render(); });
+      });
+
+      $("btnParse").addEventListener("click", render);
+
+      $("btnClear").addEventListener("click", () => {
+        rawInput.value = "";
+        fileInput.value = "";
+        render();
+      });
+
+      $("btnPaste").addEventListener("click", async () => {
+        try {
+          const clip = await navigator.clipboard.readText();
+          rawInput.value = clip;
+          render();
+          showToast("Đã dán từ Clipboard & bóc tách!");
+        } catch (e) {
+          showToast("Trình duyệt chặn đọc Clipboard — hãy bấm Ctrl+V vào ô nhập.");
+          rawInput.focus();
+        }
+      });
+
+      function handleFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          rawInput.value = ev.target.result || "";
+          render();
+          showToast(`Đã nạp file ${file.name}`);
+        };
+        reader.readAsText(file, "utf-8");
+      }
+
+      fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+
+      ["dragenter", "dragover"].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.add("dragover");
+        });
+      });
+      ["dragleave", "drop"].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove("dragover");
+        });
+      });
+      dropzone.addEventListener("drop", (e) => {
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        handleFile(f);
+      });
+
+      // Copy & Download actions
+      $("btnCopyReqShort").addEventListener("click", () => copyText($("outRequest").textContent, "Request Body"));
+      $("btnCopyReqFull").addEventListener("click", () => {
+        const fullStr = typeof state.requestFull === "string" ? state.requestFull : JSON.stringify(state.requestFull, null, 2);
+        copyText(fullStr, "Request Body FULL (kèm Base64)");
+      });
+      $("btnCopyResp").addEventListener("click", () => copyText($("outResponse").textContent, "Response"));
+      $("btnCopyHeaders").addEventListener("click", () => copyText($("outHeaders").textContent, "Headers"));
+      $("btnCopyCurlShort").addEventListener("click", () => copyText($("outCurl").textContent, "cURL"));
+      $("btnCopyCurlFull").addEventListener("click", () => {
+        const curlFull = buildCurl(endpointUrlInput.value.trim(), state.headersObj || {}, state.requestFull);
+        copyText(curlFull, "cURL FULL");
+      });
+      $("btnCopyCustomerMsg").addEventListener("click", () => copyText($("outCustomer").textContent, "Tin nhắn gửi khách"));
+      $("btnCopyCustomerTab").addEventListener("click", () => copyText($("outCustomer").textContent, "Tin nhắn gửi khách"));
+      $("btnCopyAll").addEventListener("click", () => copyText($("outAll").textContent, "Toàn bộ JSON đã gỡ escape"));
+
+      $("btnDownloadFull").addEventListener("click", () => {
+        const name = `request_full_${(state.refId || "excall").replace(/[^a-zA-Z0-9_-]/g, "_")}.json`;
+        downloadJson(state.requestFull, name);
+      });
+      $("btnDownloadShort").addEventListener("click", () => {
+        const name = `request_short_${(state.refId || "excall").replace(/[^a-zA-Z0-9_-]/g, "_")}.json`;
+        downloadJson(state.requestShort, name);
+      });
+    })();
+  </script>
+</body>
+</html>
