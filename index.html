@@ -450,7 +450,7 @@
       background: var(--surface); color: var(--primary);
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
     }
-    .view[hidden], .result[hidden], .preview [hidden] { display: none; }
+    .view[hidden], .result[hidden], .btn-group [hidden], .preview [hidden] { display: none; }
 
     .view-head {
       display: flex; flex-wrap: wrap; align-items: center;
@@ -706,7 +706,7 @@
 
     <main id="viewConvert" class="view" role="tabpanel" aria-labelledby="viewBtnConvert" hidden>
       <div class="view-head">
-        <p>Hỗ trợ PNG, JPG, GIF, WEBP, BMP, TIFF và PDF, tối đa 50 MB. Loại file được nhận diện theo nội dung, không theo đuôi file.</p>
+        <p>Chuyển hai chiều cho PDF và ảnh PNG, JPG, GIF, WEBP, BMP, TIFF, SVG, AVIF, HEIC, ICO, JXL, JP2, PSD, tối đa 50 MB. Loại file được nhận diện theo nội dung, không theo đuôi file.</p>
       </div>
       <div class="convert-grid">
         <section class="card">
@@ -720,7 +720,7 @@
               <strong>Kéo thả hoặc bấm để chọn ảnh / PDF</strong>
               <span>Có thể nhấn Ctrl+V để dán ảnh chụp màn hình</span>
             </button>
-            <input id="encFile" type="file" accept="image/*,application/pdf,.pdf" style="display:none" />
+            <input id="encFile" type="file" accept="image/*,application/pdf,.pdf,.jfif,.svg,.avif,.heic,.heif,.ico,.cur,.tif,.tiff,.jxl,.jp2,.psd" style="display:none" />
             <label class="opt-row">
               <input id="encPrefix" type="checkbox" />
               <span>Thêm tiền tố <code>data:&lt;mime&gt;;base64,</code></span>
@@ -1455,10 +1455,23 @@
 
       // ===== Ảnh / PDF <-> Base64 =====
       const MAX_BYTES = 50 * 1024 * 1024;
+      const SNIFF_BYTES = 8192;
       const enc = { seq: 0, base64: "", mime: "", name: "", url: "" };
       const dec = { url: "", ext: "" };
 
-      // Nhận diện theo magic bytes. Không nhận SVG/HTML vì có thể chứa script.
+      // SVG là văn bản: bỏ qua khai báo XML, chú thích, DOCTYPE rồi mới tới thẻ <svg>
+      function isSvg(b) {
+        let t = new TextDecoder().decode(b.subarray(0, SNIFF_BYTES)).trimStart();
+        for (;;) {
+          const end = t.startsWith("<?") ? "?>" : t.startsWith("<!--") ? "-->" : /^<!doctype/i.test(t) ? ">" : "";
+          if (!end) return /^<(?:[\w-]+:)?svg[\s>]/i.test(t);
+          const at = t.indexOf(end);
+          if (at < 0) return false;
+          t = t.slice(at + end.length).trimStart();
+        }
+      }
+
+      // Nhận diện theo magic bytes
       function sniffType(b) {
         const ascii = (from, to) => String.fromCharCode(...b.subarray(from, to));
         if (b[0] === 0x89 && ascii(1, 4) === "PNG") return { mime: "image/png", ext: "png" };
@@ -1468,6 +1481,18 @@
         if (ascii(0, 4) === "II*\0" || ascii(0, 4) === "MM\0*") return { mime: "image/tiff", ext: "tiff" };
         if (ascii(0, 1024).includes("%PDF-")) return { mime: "application/pdf", ext: "pdf" };
         if (ascii(0, 2) === "BM") return { mime: "image/bmp", ext: "bmp" };
+        if (ascii(4, 8) === "ftyp") {
+          const brands = ascii(8, Math.min(64, (b[2] << 8) | b[3]));
+          if (/avi[fs]/.test(brands)) return { mime: "image/avif", ext: "avif" };
+          if (/hei[cxms]|hev[cxms]/.test(brands)) return { mime: "image/heic", ext: "heic" };
+          if (/mif1|msf1/.test(brands)) return { mime: "image/heif", ext: "heif" };
+        }
+        if (ascii(0, 4) === "\0\0\x01\0" && b[4]) return { mime: "image/x-icon", ext: "ico" };
+        if (ascii(0, 4) === "\0\0\x02\0" && b[4]) return { mime: "image/x-icon", ext: "cur" };
+        if (ascii(4, 8) === "JXL " || (b[0] === 0xff && b[1] === 0x0a)) return { mime: "image/jxl", ext: "jxl" };
+        if (ascii(4, 8) === "jP  ") return { mime: "image/jp2", ext: "jp2" };
+        if (ascii(0, 4) === "8BPS") return { mime: "image/vnd.adobe.photoshop", ext: "psd" };
+        if (isSvg(b)) return { mime: "image/svg+xml", ext: "svg" };
         return null;
       }
 
@@ -1487,7 +1512,7 @@
           el.title = "Xem trước PDF";
         } else {
           el.alt = "Xem trước ảnh";
-          el.onerror = () => { box.textContent = "Trình duyệt không xem trước được ảnh này (định dạng không hỗ trợ hoặc dữ liệu bị hỏng)."; };
+          el.onerror = () => { box.textContent = "Trình duyệt không xem trước được ảnh này (định dạng không hỗ trợ hoặc file bị hỏng). Bạn vẫn copy và tải về được."; };
         }
         el.src = url;
         box.replaceChildren(el);
@@ -1528,9 +1553,9 @@
         const seq = enc.seq;
         if (file.size > MAX_BYTES) return resetEnc(`File ${formatBytes(file.size)} vượt quá giới hạn 50 MB.`);
         try {
-          const type = sniffType(new Uint8Array(await file.slice(0, 1024).arrayBuffer()));
+          const type = sniffType(new Uint8Array(await file.slice(0, SNIFF_BYTES).arrayBuffer()));
           if (seq !== enc.seq) return;
-          if (!type) return resetEnc("File không phải ảnh (PNG, JPG, GIF, WEBP, BMP, TIFF) hoặc PDF.");
+          if (!type) return resetEnc("File không phải PDF hoặc loại ảnh được hỗ trợ.");
           const dataUrl = await new Promise((resolve, reject) => {
             const r = new FileReader();
             r.onload = () => resolve(r.result);
@@ -1580,8 +1605,10 @@
         try {
           const bytes = base64ToBytes($("decIn").value);
           const type = sniffType(bytes);
-          if (!type) throw new Error("Giải mã được nhưng nội dung không phải ảnh (PNG, JPG, GIF, WEBP, BMP, TIFF) hoặc PDF.");
+          if (!type) throw new Error("Giải mã được nhưng nội dung không phải PDF hoặc loại ảnh được hỗ trợ.");
           dec.ext = type.ext;
+          // SVG có thể chứa script: chỉ xem trước bằng <img> (không chạy script), không mở tab mới
+          $("decOpen").hidden = type.ext === "svg";
           dec.url = URL.createObjectURL(new Blob([bytes], { type: type.mime }));
           $("decMeta").innerHTML = metaPills([["Loại", type.mime], ["Dung lượng", formatBytes(bytes.length)]]);
           showPreview($("decPreview"), dec.url, type.mime);
